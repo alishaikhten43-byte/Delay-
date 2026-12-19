@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ping Pong Delay</title>
+<style>
+body{background:#111;color:#fff;font-family:sans-serif;text-align:center;padding:18px}
+input[type=range]{width:92%;height:42px}
+button{font-size:18px;padding:13px 20px;margin:6px;border:0;border-radius:25px;background:#333;color:#fff;font-weight:bold}
+#live{background:#0a84ff;padding:16px 40px}
+#tap{background:#b45309;padding:18px 34px}
+.marks{display:flex;justify-content:space-between;font-size:12px;color:#aaa}
+</style>
+</head>
+<body>
+<h2>Ping Pong Delay</h2>
+
+<button onclick="setMs(80)">80ms</button>
+<button onclick="setMs(200)">200ms</button>
+<button onclick="setMs(800)">800ms</button>
+<button onclick="setMs(2600)">2600ms</button>
+
+<p>Delay: <b><span id="t">800</span> ms</b></p>
+<input type="range" id="delayRange" min="80" max="2600" step="10" value="800">
+<div class="marks"><span>80</span><span>200</span><span>600</span><span>800</span><span>2600</span></div>
+
+<br><button id="tap">👆 TAP TEMPO</button>
+<p id="bpm"></p>
+
+<p>🎤 Real Voice: <span id="rv">80</span>%</p>
+<input type="range" id="real" min="0" max="100" value="80">
+
+<p>Echo Level: <span id="l">35</span>%</p>
+<input type="range" id="level" min="0" max="80" value="35">
+
+<p>Feedback: <span id="f">30</span>%</p>
+<input type="range" id="feed" min="0" max="65" value="30">
+
+<br><button id="live">🎤 LIVE ON Karo</button>
+<p id="status"></p>
+
+<hr>
+<p>📁 Recording pe echo lagao</p>
+<input type="file" id="file" accept=".mp3,.m4a,.wav,.ogg,.aac">
+<br><audio id="player" controls style="width:92%;margin-top:10px"></audio>
+
+<script>
+let ctx,input,dL,dR,gL,gR,fb,dry,fileSource,on=false,ms=800,taps=[];
+
+function setMs(v){
+  ms=Math.max(80,Math.min(2600,Math.round(v)));
+  delayRange.value=ms; t.textContent=ms; update();
+}
+delayRange.oninput=()=>setMs(+delayRange.value);
+
+tap.onclick=()=>{
+  const now=performance.now();
+  taps=taps.filter(x=>now-x<3000); taps.push(now);
+  if(taps.length>1){
+    const gap=(taps[taps.length-1]-taps[0])/(taps.length-1);
+    setMs(gap);
+    bpm.textContent='Tempo: '+Math.round(60000/gap)+' BPM';
+  }
+};
+
+async function initAudio(){
+  if(ctx){await ctx.resume();return}
+  ctx=new AudioContext({latencyHint:0});
+  input=ctx.createGain(); dry=ctx.createGain();
+  dL=ctx.createDelay(3); dR=ctx.createDelay(3);
+  gL
