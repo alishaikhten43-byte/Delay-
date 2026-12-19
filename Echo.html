@@ -2,70 +2,229 @@
 <html>
 <head>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ping Pong Delay</title>
+<title>Digital Delay</title>
 <style>
-body{background:#111;color:#fff;font-family:sans-serif;text-align:center;padding:18px}
-input[type=range]{width:92%;height:42px}
-button{font-size:18px;padding:13px 20px;margin:6px;border:0;border-radius:25px;background:#333;color:#fff;font-weight:bold}
-#live{background:#0a84ff;padding:16px 40px}
-#tap{background:#b45309;padding:18px 34px}
-.marks{display:flex;justify-content:space-between;font-size:12px;color:#aaa}
+*{box-sizing:border-box}
+body{background:#0a0a0a;color:#fff;font-family:sans-serif;text-align:center;padding:14px;margin:0}
+h1{color:#f5c518;margin:4px;font-size:30px}
+.sub{color:#aaa;letter-spacing:3px;font-size:12px}
+.dev{color:#f5c518;border:1px solid #555;border-radius:20px;padding:5px 14px;display:inline-block;margin:8px;font-size:12px}
+.tabs{display:flex;gap:8px;margin:12px 0}
+.tabs button{flex:1}
+button{font-size:16px;padding:14px 10px;border:0;border-radius:14px;background:#222;color:#fff;font-weight:bold}
+button.on{background:#f5c518;color:#000}
+.big{width:100%;margin:6px 0;padding:17px;font-size:18px}
+.yellow{background:#f5c518;color:#000}
+.blue{background:#0a84ff}
+.red{background:#e11}
+.green{background:#16a34a}
+.panel{display:none}.panel.on{display:block}
+.knobs{display:flex;justify-content:space-around;margin:18px 0}
+.knobWrap{width:31%}
+.knob{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#666,#111);border:4px solid #f5c518;margin:auto;position:relative;touch-action:none}
+.knob:after{content:'';position:absolute;left:50%;top:6px;width:5px;height:24px;background:#f5c518;border-radius:4px;transform:translateX(-50%)}
+.val{color:#f5c518;font-weight:bold;margin-top:6px}
+label{font-size:13px;color:#ccc}
+input[type=range]{width:92%;height:38px}
+#status{color:#7CFC00;min-height:22px}
+audio{width:92%}
+.preset{background:#1c1c1c;border-radius:12px;padding:12px;margin:8px 0;display:flex;justify-content:space-between;align-items:center}
 </style>
 </head>
 <body>
-<h2>Ping Pong Delay</h2>
+<h1>DIGITAL DELAY</h1>
+<div class="sub">DD-8 STYLE • PING PONG</div><br>
+<div class="dev">DEVELOPER: MUSTAFA</div>
 
-<button onclick="setMs(80)">80ms</button>
-<button onclick="setMs(200)">200ms</button>
-<button onclick="setMs(800)">800ms</button>
-<button onclick="setMs(2600)">2600ms</button>
+<div class="tabs">
+<button id="tabLive" class="on" onclick="show('live')">🎤 Live Mic</button>
+<button id="tabFile" onclick="show('file')">📁 File Echo</button>
+<button id="tabPreset" onclick="show('preset')">💾 Presets</button>
+</div>
 
-<p>Delay: <b><span id="t">800</span> ms</b></p>
-<input type="range" id="delayRange" min="80" max="2600" step="10" value="800">
-<div class="marks"><span>80</span><span>200</span><span>600</span><span>800</span><span>2600</span></div>
+<div id="live" class="panel on">
+<button class="big yellow" id="liveBtn">🎤 Live Shuru Karo</button>
+<button class="big blue" id="recBtn">⏺ Echo Ke Saath Record</button>
+<button class="big" id="directBtn">🎙 Seedha Record (Bina Echo)</button>
+<p id="liveMsg"></p>
+</div>
 
-<br><button id="tap">👆 TAP TEMPO</button>
-<p id="bpm"></p>
+<div id="file" class="panel">
+<button class="big yellow" onclick="fileInput.click()">📁 File Chuno (MP3 / M4A)</button>
+<input type="file" id="fileInput" accept=".mp3,.m4a,.wav,.ogg,.aac" hidden>
+<p id="fileName">Koi file nahi chuni</p>
+<button class="big blue" id="playBtn">▶ Chalao</button>
+<button class="big green" id="saveBtn">💾 Echo File Save Karo</button>
+<button class="big" id="shareBtn">📲 WhatsApp Pe Bhejo</button>
+<audio id="player" controls></audio>
+</div>
+
+<div id="preset" class="panel">
+<button class="big yellow" onclick="savePreset()">💾 Abhi Wali Setting Save Karo</button>
+<button class="big blue" onclick="importInput.click()">📥 Preset Import Karo</button>
+<input type="file" id="importInput" accept=".json" hidden>
+<div id="presetList"></div>
+</div>
+
+<div class="knobs">
+<div class="knobWrap"><div class="knob" id="kLevel"></div><div class="val" id="vLevel">35%</div><label>E.LEVEL</label></div>
+<div class="knobWrap"><div class="knob" id="kFeed"></div><div class="val" id="vFeed">30%</div><label>F.BACK</label></div>
+<div class="knobWrap"><div class="knob" id="kTime"></div><div class="val" id="vTime">800ms</div><label>D.TIME</label></div>
+</div>
 
 <p>🎤 Real Voice: <span id="rv">80</span>%</p>
 <input type="range" id="real" min="0" max="100" value="80">
 
-<p>Echo Level: <span id="l">35</span>%</p>
-<input type="range" id="level" min="0" max="80" value="35">
-
-<p>Feedback: <span id="f">30</span>%</p>
-<input type="range" id="feed" min="0" max="65" value="30">
-
-<br><button id="live">🎤 LIVE ON Karo</button>
+<div style="display:flex;gap:10px">
+<button style="flex:1;padding:20px" id="tapBtn">👆 TAP</button>
+<button style="flex:1;padding:20px" id="holdBtn">HOLD</button>
+</div>
+<p id="tempo">Tempo: -- BPM • Delay: 800 ms</p>
 <p id="status"></p>
 
-<hr>
-<p>📁 Recording pe echo lagao</p>
-<input type="file" id="file" accept=".mp3,.m4a,.wav,.ogg,.aac">
-<br><audio id="player" controls style="width:92%;margin-top:10px"></audio>
-
 <script>
-let ctx,input,dL,dR,gL,gR,fb,dry,fileSource,on=false,ms=800,taps=[];
+let ctx,input,dL,dR,gL,gR,fb,dry,dest,micStream,fileSource;
+let level=35,feed=30,ms=800,hold=false,taps=[],recorder,chunks=[],lastBlob=null,recording=false;
 
-function setMs(v){
-  ms=Math.max(80,Math.min(2600,Math.round(v)));
-  delayRange.value=ms; t.textContent=ms; update();
+function show(id){
+  ['live','file','preset'].forEach(x=>document.getElementById(x).classList.toggle('on',x==id));
+  tabLive.classList.toggle('on',id=='live');
+  tabFile.classList.toggle('on',id=='file');
+  tabPreset.classList.toggle('on',id=='preset');
 }
-delayRange.oninput=()=>setMs(+delayRange.value);
-
-tap.onclick=()=>{
-  const now=performance.now();
-  taps=taps.filter(x=>now-x<3000); taps.push(now);
-  if(taps.length>1){
-    const gap=(taps[taps.length-1]-taps[0])/(taps.length-1);
-    setMs(gap);
-    bpm.textContent='Tempo: '+Math.round(60000/gap)+' BPM';
-  }
-};
 
 async function initAudio(){
   if(ctx){await ctx.resume();return}
   ctx=new AudioContext({latencyHint:0});
-  input=ctx.createGain(); dry=ctx.createGain();
-  dL=ctx.createDelay(3); dR=ctx.createDelay(3);
-  gL
+  input=ctx.createGain();dry=ctx.createGain();
+  dL=ctx.createDelay(3);dR=ctx.createDelay(3);
+  gL=ctx.createGain();gR=ctx.createGain();fb=ctx.createGain();
+  dest=ctx.createMediaStreamDestination();
+  const merger=ctx.createChannelMerger(2);
+  const limiter=ctx.createDynamicsCompressor();limiter.threshold.value=-12;
+  merger.connect(limiter);limiter.connect(ctx.destination);limiter.connect(dest);
+  dry.connect(limiter);
+  input.connect(dL);
+  dL.connect(gL);gL.connect(merger,0,0);
+  dL.connect(dR);
+  dR.connect(gR);gR.connect(merger,0,1);
+  dR.connect(fb);fb.connect(dL);
+  update();
+}
+
+function update(){
+  vLevel.textContent=Math.round(level)+'%';
+  vFeed.textContent=Math.round(feed)+'%';
+  vTime.textContent=Math.round(ms)+'ms';
+  rv.textContent=real.value;
+  tempo.textContent='Tempo: '+(ms?Math.round(60000/ms):'--')+' BPM • Delay: '+Math.round(ms)+' ms';
+  kLevel.style.transform='rotate('+(-135+level/80*270)+'deg)';
+  kFeed.style.transform='rotate('+(-135+feed/65*270)+'deg)';
+  kTime.style.transform='rotate('+(-135+(ms-80)/2520*270)+'deg)';
+  if(!ctx)return;
+  dry.gain.value=real.value/100;
+  dL.delayTime.value=ms/2000;dR.delayTime.value=ms/2000;
+  gL.gain.value=level/100;gR.gain.value=level/100;
+  fb.gain.value=hold?0.92:feed/100;
+}
+real.oninput=update;
+
+function knob(el,get,set,min,max){
+  let startY,startV;
+  el.addEventListener('pointerdown',e=>{startY=e.clientY;startV=get();el.setPointerCapture(e.pointerId)});
+  el.addEventListener('pointermove',e=>{
+    if(startY==null)return;
+    set(Math.max(min,Math.min(max,startV+(startY-e.clientY)*(max-min)/180)));
+    update();
+  });
+  el.addEventListener('pointerup',()=>startY=null);
+}
+knob(kLevel,()=>level,v=>level=v,0,80);
+knob(kFeed,()=>feed,v=>feed=v,0,65);
+knob(kTime,()=>ms,v=>ms=v,80,2600);
+
+tapBtn.onclick=()=>{
+  const now=performance.now();
+  taps=taps.filter(x=>now-x<3000);taps.push(now);
+  if(taps.length>1){ms=(taps[taps.length-1]-taps[0])/(taps.length-1);update()}
+};
+holdBtn.onclick=()=>{hold=!hold;holdBtn.classList.toggle('on',hold);update()};
+
+async function getMic(){
+  await initAudio();
+  if(!micStream){
+    micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+    const mic=ctx.createMediaStreamSource(micStream);
+    mic.connect(dry);mic.connect(input);
+  }
+}
+liveBtn.onclick=async()=>{
+  await getMic();
+  liveMsg.textContent='Live chal raha hai. Taar wala headphone lagao.';
+  status.textContent='Mobile ki deri: '+Math.round((ctx.outputLatency||ctx.baseLatency||0)*1000)+' ms';
+};
+
+function startRec(stream,btn,label){
+  if(recording){recorder.stop();return}
+  chunks=[];recorder=new MediaRecorder(stream);
+  recorder.ondataavailable=e=>chunks.push(e.data);
+  recorder.onstop=()=>{
+    recording=false;btn.textContent=label;
+    lastBlob=new Blob(chunks,{type:'audio/webm'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(lastBlob);a.download='echo-recording.webm';a.click();
+    status.textContent='Recording save ho gayi';
+  };
+  recorder.start();recording=true;btn.textContent='⏹ Record Band Karo';
+}
+recBtn.onclick=async()=>{await getMic();startRec(dest.stream,recBtn,'⏺ Echo Ke Saath Record')};
+directBtn.onclick=async()=>{await getMic();startRec(micStream,directBtn,'🎙 Seedha Record (Bina Echo)')};
+
+fileInput.onchange=async()=>{
+  if(!fileInput.files[0])return;
+  await initAudio();
+  fileName.textContent=fileInput.files[0].name;
+  player.src=URL.createObjectURL(fileInput.files[0]);
+  if(!fileSource){
+    fileSource=ctx.createMediaElementSource(player);
+    fileSource.connect(dry);fileSource.connect(input);
+  }
+};
+playBtn.onclick=async()=>{await initAudio();player.paused?player.play():player.pause()};
+saveBtn.onclick=async()=>{
+  await initAudio();
+  if(recording){recorder.stop();player.pause();return}
+  player.currentTime=0;await player.play();
+  startRec(dest.stream,saveBtn,'💾 Echo File Save Karo');
+  status.textContent='File chal rahi hai, khatam hone pe Save wala button dobara dabana';
+};
+shareBtn.onclick=async()=>{
+  if(!lastBlob){status.textContent='Pehle Echo File Save karo';return}
+  const f=new File([lastBlob],'echo-recording.webm',{type:'audio/webm'});
+  if(navigator.canShare&&navigator.canShare({files:[f]}))await navigator.share({files:[f]});
+  else status.textContent='Share nahi ho raha, file download se bhej do';
+};
+
+function getPresets(){return JSON.parse(localStorage.getItem('presets')||'[]')}
+function drawPresets(){
+  presetList.innerHTML=getPresets().map((p,i)=>
+  '<div class="preset"><span>'+p.name+'<br><small>'+p.ms+'ms • Level '+p.level+'% • Feed '+p.feed+'%</small></span>'+
+  '<button onclick="loadPreset('+i+')">Lagao</button></div>').join('')||'<p>Koi preset nahi hai</p>';
+}
+function savePreset(){
+  const name=prompt('Preset ka naam likho','Mera Preset');if(!name)return;
+  const all=getPresets();all.push({name,ms:Math.round(ms),level:Math.round(level),feed:Math.round(feed),real:+real.value});
+  localStorage.setItem('presets',JSON.stringify(all));drawPresets();
+}
+function loadPreset(i){
+  const p=getPresets()[i];ms=p.ms;level=p.level;feed=p.feed;real.value=p.real;update();
+  status.textContent=p.name+' lag gaya';
+}
+importInput.onchange=async()=>{
+  const text=await importInput.files[0].text();
+  localStorage.setItem('presets',text);drawPresets();
+};
+drawPresets();update();
+</script>
+</body>
+</html>
